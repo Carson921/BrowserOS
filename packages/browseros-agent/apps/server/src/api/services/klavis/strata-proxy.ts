@@ -9,6 +9,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
+import type { ToolSet } from 'ai'
+import { z } from 'zod'
 import { jsonSchemaObjectToZodRawShape } from 'zod-from-json-schema'
 import type { KlavisClient } from '../../../lib/clients/klavis/klavis-client'
 import { OAUTH_MCP_SERVERS } from '../../../lib/clients/klavis/oauth-mcp-servers'
@@ -35,6 +37,10 @@ export interface KlavisProxyHandle {
     args: Record<string, unknown>,
   ) => Promise<CallToolResult>
   close: () => Promise<void>
+}
+
+export interface KlavisProxyRef {
+  handle: KlavisProxyHandle | null
 }
 
 interface ConnectDeps {
@@ -91,6 +97,57 @@ export async function connectKlavisProxy(
       client.callTool({ name, arguments: args }) as Promise<CallToolResult>,
     close: () => client.close(),
   }
+}
+
+const RETRY_BACKOFF_MS = [5_000, 10_000, 20_000, 40_000, 60_000]
+
+export function connectKlavisInBackground(
+  ref: KlavisProxyRef,
+  deps: ConnectDeps,
+): void {
+  async function attempt(n: number): Promise<void> {
+    try {
+      ref.handle = await connectKlavisProxy(deps)
+      logger.info('Klavis proxy connected (background)', { attempt: n + 1 })
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error)
+      if (n < RETRY_BACKOFF_MS.length) {
+        const delay = RETRY_BACKOFF_MS[n]
+        logger.info('Retrying Klavis proxy connection', {
+          attempt: n + 1,
+          nextRetryMs: delay,
+          error: msg,
+        })
+        setTimeout(() => {
+          void attempt(n + 1)
+        }, delay)
+      } else {
+        logger.warn(
+          'Klavis proxy connection failed after all retries, MCP will serve browser tools only',
+          { attempts: n + 1, error: msg },
+        )
+      }
+    }
+  }
+
+  void attempt(0)
+}
+
+export function buildKlavisToolSet(handle: KlavisProxyHandle): ToolSet {
+  const toolSet: ToolSet = {}
+
+  for (const t of handle.tools) {
+    const rawShape = handle.inputSchemas.get(t.name)
+    const name = t.name
+    toolSet[name] = {
+      description: t.description ?? '',
+      inputSchema: z.object((rawShape ?? {}) as z.ZodRawShape),
+      execute: async (args: Record<string, unknown>) =>
+        handle.callTool(name, args),
+    } satisfies ToolSet[string]
+  }
+
+  return toolSet
 }
 
 export function registerKlavisTools(
