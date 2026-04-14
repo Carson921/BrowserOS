@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import type { JSONValue } from '@ai-sdk/provider'
 import { TIMEOUTS } from '@browseros/shared/constants/timeouts'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -101,6 +102,40 @@ export async function connectKlavisProxy(
 
 const RETRY_BACKOFF_MS = [5_000, 10_000, 20_000, 40_000, 60_000]
 
+function klavisResultToModelOutput(output: unknown) {
+  const result = output as CallToolResult
+
+  if (!('content' in result) || !Array.isArray(result.content)) {
+    return {
+      type: 'json' as const,
+      value: (result as JSONValue | undefined) ?? null,
+    }
+  }
+
+  return {
+    type: 'content' as const,
+    value: result.content.map((part) => {
+      if (part.type === 'text') {
+        return {
+          type: 'text' as const,
+          text: part.text,
+        }
+      }
+      if (part.type === 'image') {
+        return {
+          type: 'image-data' as const,
+          data: part.data,
+          mediaType: part.mimeType,
+        }
+      }
+      return {
+        type: 'text' as const,
+        text: JSON.stringify(part),
+      }
+    }),
+  }
+}
+
 export function connectKlavisInBackground(
   ref: KlavisProxyRef,
   deps: ConnectDeps,
@@ -144,6 +179,7 @@ export function buildKlavisToolSet(handle: KlavisProxyHandle): ToolSet {
       inputSchema: z.object((rawShape ?? {}) as z.ZodRawShape),
       execute: async (args: Record<string, unknown>) =>
         handle.callTool(name, args),
+      toModelOutput: ({ output }) => klavisResultToModelOutput(output),
     } satisfies ToolSet[string]
   }
 
