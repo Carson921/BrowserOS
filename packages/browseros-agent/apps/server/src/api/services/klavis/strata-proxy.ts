@@ -5,7 +5,10 @@
  */
 
 import type { JSONValue } from '@ai-sdk/provider'
-import { TIMEOUTS } from '@browseros/shared/constants/timeouts'
+import {
+  KLAVIS_PROXY_RETRY_BACKOFF_MS,
+  TIMEOUTS,
+} from '@browseros/shared/constants/timeouts'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -49,6 +52,11 @@ interface ConnectDeps {
   browserosId: string
 }
 
+interface BackgroundConnectOptions {
+  connect?: (deps: ConnectDeps) => Promise<KlavisProxyHandle>
+  retryDelaysMs?: readonly number[]
+}
+
 // One-time async setup: connect to Klavis Strata and discover tools
 export async function connectKlavisProxy(
   deps: ConnectDeps,
@@ -86,21 +94,17 @@ export async function connectKlavisProxy(
     ]),
   )
 
-  logger.info('Klavis proxy connected', {
-    toolCount: tools.length,
-    serverCount: allServers.length,
-  })
-
   return {
     tools,
     inputSchemas,
     callTool: (name, args) =>
-      client.callTool({ name, arguments: args }) as Promise<CallToolResult>,
+      withTimeout(
+        client.callTool({ name, arguments: args }) as Promise<CallToolResult>,
+        `callTool(${name})`,
+      ),
     close: () => client.close(),
   }
 }
-
-const RETRY_BACKOFF_MS = [5_000, 10_000, 20_000, 40_000, 60_000]
 
 function klavisResultToModelOutput(output: unknown) {
   const result = output as CallToolResult
@@ -125,7 +129,7 @@ function klavisResultToModelOutput(output: unknown) {
         return {
           type: 'image-data' as const,
           data: part.data,
-          mediaType: part.mimeType,
+          mediaType: part.mimeType ?? 'image/png',
         }
       }
       return {
@@ -139,21 +143,44 @@ function klavisResultToModelOutput(output: unknown) {
 export function connectKlavisInBackground(
   ref: KlavisProxyRef,
   deps: ConnectDeps,
-): void {
+  options: BackgroundConnectOptions = {},
+): () => void {
+  const connect = options.connect ?? connectKlavisProxy
+  const retryDelaysMs = options.retryDelaysMs ?? KLAVIS_PROXY_RETRY_BACKOFF_MS
+  let stopped = false
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+
   async function attempt(n: number): Promise<void> {
+    if (stopped) return
+
     try {
-      ref.handle = await connectKlavisProxy(deps)
-      logger.info('Klavis proxy connected (background)', { attempt: n + 1 })
+      const handle = await connect(deps)
+      if (stopped) {
+        await handle.close().catch((error) => {
+          logger.warn('Failed to close Klavis proxy transport after stop', {
+            error: error instanceof Error ? error.message : String(error),
+          })
+        })
+        return
+      }
+      ref.handle = handle
+      logger.info('Klavis proxy connected', {
+        attempt: n + 1,
+        toolCount: handle.tools.length,
+      })
     } catch (error) {
+      if (stopped) return
+
       const msg = error instanceof Error ? error.message : String(error)
-      if (n < RETRY_BACKOFF_MS.length) {
-        const delay = RETRY_BACKOFF_MS[n]
+      if (n < retryDelaysMs.length) {
+        const delay = retryDelaysMs[n]
         logger.info('Retrying Klavis proxy connection', {
           attempt: n + 1,
           nextRetryMs: delay,
           error: msg,
         })
-        setTimeout(() => {
+        retryTimer = setTimeout(() => {
+          retryTimer = undefined
           void attempt(n + 1)
         }, delay)
       } else {
@@ -166,6 +193,14 @@ export function connectKlavisInBackground(
   }
 
   void attempt(0)
+
+  return () => {
+    stopped = true
+    if (retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = undefined
+    }
+  }
 }
 
 export function buildKlavisToolSet(handle: KlavisProxyHandle): ToolSet {
@@ -179,7 +214,8 @@ export function buildKlavisToolSet(handle: KlavisProxyHandle): ToolSet {
       inputSchema: z.object((rawShape ?? {}) as z.ZodRawShape),
       execute: async (args: Record<string, unknown>) =>
         handle.callTool(name, args),
-      toModelOutput: ({ output }) => klavisResultToModelOutput(output),
+      toModelOutput: ({ output }: { output: unknown }) =>
+        klavisResultToModelOutput(output),
     } satisfies ToolSet[string]
   }
 
