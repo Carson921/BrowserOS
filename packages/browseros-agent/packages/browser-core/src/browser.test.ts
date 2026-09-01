@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
 import type { CdpBackend } from './backends/types'
 import { Browser } from './browser'
 
@@ -59,5 +59,80 @@ describe('Browser', () => {
         windowId: 7,
       },
     ])
+  })
+
+  it('extracts interactive elements from a URL and closes the temporary page', async () => {
+    const cdp = {
+      Target: { on: () => () => {} },
+      isConnected: () => true,
+      connectionEpoch: () => 1,
+    } as unknown as CdpBackend
+    const browser = new Browser(cdp)
+    const button = {
+      ref: 'e1',
+      role: 'button',
+      name: 'Submit',
+      states: [],
+      backendNodeId: 10,
+      cursorPointer: false,
+    }
+    spyOn(browser, 'newPage').mockResolvedValue(7)
+    const closePage = spyOn(browser, 'closePage').mockImplementation(
+      async () => {},
+    )
+    spyOn(browser.session, 'observe').mockReturnValue({
+      snapshot: async () => ({
+        text: '- button "Submit" [ref=e1]',
+        elements: [button],
+        refs: {} as never,
+        url: 'https://example.com/',
+      }),
+    } as never)
+
+    await expect(
+      browser.extractInteractiveElements('https://example.com'),
+    ).resolves.toEqual({
+      url: 'https://example.com/',
+      elements: [button],
+    })
+    expect(closePage).toHaveBeenCalledWith(7)
+  })
+
+  it('closes the temporary page when extraction fails', async () => {
+    const cdp = {
+      Target: { on: () => () => {} },
+      isConnected: () => true,
+      connectionEpoch: () => 1,
+    } as unknown as CdpBackend
+    const browser = new Browser(cdp)
+    spyOn(browser, 'newPage').mockResolvedValue(7)
+    const closePage = spyOn(browser, 'closePage').mockImplementation(
+      async () => {},
+    )
+    spyOn(browser.session, 'observe').mockReturnValue({
+      snapshot: async () => {
+        throw new Error('AX tree failed')
+      },
+    } as never)
+
+    await expect(
+      browser.extractInteractiveElements('https://example.com'),
+    ).rejects.toThrow('AX tree failed')
+    expect(closePage).toHaveBeenCalledWith(7)
+  })
+
+  it('rejects non-web URLs before opening a page', async () => {
+    const cdp = {
+      Target: { on: () => () => {} },
+      isConnected: () => true,
+      connectionEpoch: () => 1,
+    } as unknown as CdpBackend
+    const browser = new Browser(cdp)
+    const newPage = spyOn(browser, 'newPage')
+
+    await expect(
+      browser.extractInteractiveElements('file:///etc/passwd'),
+    ).rejects.toThrow('URL must use http or https')
+    expect(newPage).not.toHaveBeenCalled()
   })
 })

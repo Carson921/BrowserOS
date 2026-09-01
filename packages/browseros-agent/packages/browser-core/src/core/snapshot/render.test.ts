@@ -140,6 +140,47 @@ describe('renderSnapshot', () => {
     expect(out.text).toBe('- generic "Fake button" [ref=e1] [cursor=pointer]')
   })
 
+  test('returns structured interactive elements from the actionable branch', () => {
+    const nodes: AXNode[] = [
+      ax('1', 'RootWebArea', { children: ['2', '3'] }),
+      ax('2', 'button', {
+        name: name('Submit'),
+        backendDOMNodeId: 10,
+        properties: [
+          { name: 'disabled', value: { type: 'boolean', value: true } },
+        ],
+      }),
+      ax('3', 'generic', {
+        name: name('Custom action'),
+        backendDOMNodeId: 11,
+      }),
+    ]
+
+    const out = renderSnapshot(nodes, {
+      refs: new RefMap(),
+      cursorHits: new Map([[11, ['onclick']]]),
+    })
+
+    expect(out.elements).toEqual([
+      {
+        ref: 'e1',
+        role: 'button',
+        name: 'Submit',
+        states: ['disabled'],
+        backendNodeId: 10,
+        cursorPointer: false,
+      },
+      {
+        ref: 'e2',
+        role: 'generic',
+        name: 'Custom action',
+        states: [],
+        backendNodeId: 11,
+        cursorPointer: true,
+      },
+    ])
+  })
+
   test('escapes quotes in names', () => {
     const nodes: AXNode[] = [
       ax('1', 'RootWebArea', { children: ['2'] }),
@@ -159,7 +200,9 @@ describe('renderSnapshot', () => {
     const out = renderSnapshot(nodes, { refs: new RefMap() })
 
     expect(out.text).toBe('- button "Outer" [ref=e1]\n- iframe')
-    expect(out.iframes).toEqual([{ backendNodeId: 8, lineIndex: 1, depth: 0 }])
+    expect(out.iframes).toEqual([
+      { backendNodeId: 8, lineIndex: 1, depth: 0, elementIndex: 1 },
+    ])
   })
 
   test('honours baseDepth for spliced child frames', () => {

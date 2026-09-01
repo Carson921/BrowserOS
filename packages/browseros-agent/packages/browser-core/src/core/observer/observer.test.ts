@@ -241,5 +241,11 @@ describe('Observer stable refs', () => {
         '  - button "Inner" [ref=e2]',
       ].join('\n'),
     )
+    expect(
+      snapshot.elements.map(({ name, frameId }) => ({ name, frameId })),
+    ).toEqual([
+      { name: 'Outer', frameId: undefined },
+      { name: 'Inner', frameId: 'child' },
+    ])
   })
 })

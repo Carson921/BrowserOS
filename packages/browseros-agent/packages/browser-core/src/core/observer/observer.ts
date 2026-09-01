@@ -3,7 +3,10 @@ import type { FrameId } from '../connection'
 import type { PageManager } from '../pages'
 import { diffSnapshotObservations, type SnapshotDiff } from '../snapshot/diff'
 import { type DocumentId, RefMap } from '../snapshot/refs'
-import { renderSnapshot } from '../snapshot/render'
+import {
+  type InteractiveElement,
+  renderSnapshot,
+} from '../snapshot/render'
 import { fetchAxTree } from './ax-tree'
 import { findCursorHits } from './cursor-augment'
 import type { FrameRegistry } from './frames'
@@ -14,8 +17,14 @@ const MAX_STABLE_CAPTURE_ATTEMPTS = 3
 
 export interface SnapshotResult {
   text: string
+  elements: InteractiveElement[]
   refs: RefMap
   url: string
+}
+
+interface FrameCaptureResult {
+  text: string
+  elements: InteractiveElement[]
 }
 
 interface MainFrameState {
@@ -91,7 +100,7 @@ export class Observer {
     for (let attempt = 0; attempt < MAX_STABLE_CAPTURE_ATTEMPTS; attempt++) {
       const before = await this.readMainFrameState(pageSession.session)
       const refs = this.refsForCapture(before)
-      const text = await this.captureFrame(
+      const frame = await this.captureFrame(
         undefined,
         refs,
         0,
@@ -101,7 +110,12 @@ export class Observer {
       )
       const after = await this.readMainFrameState(pageSession.session)
       if (!knownMainFrameChanged(before, after)) {
-        return { text, refs, url: after.url, scope: refScopeFrom(after) }
+        return {
+          ...frame,
+          refs,
+          url: after.url,
+          scope: refScopeFrom(after),
+        }
       }
     }
     throw new Error('Page document changed during snapshot capture; retry.')
@@ -115,9 +129,9 @@ export class Observer {
     visited: Set<FrameId>,
     rootSession: ProtocolApi,
     frameDocuments: Map<FrameId | undefined, DocumentId>,
-  ): Promise<string> {
+  ): Promise<FrameCaptureResult> {
     if (frameId !== undefined) {
-      if (visited.has(frameId)) return ''
+      if (visited.has(frameId)) return { text: '', elements: [] }
       visited.add(frameId)
     }
 
@@ -134,14 +148,16 @@ export class Observer {
       frameId,
       frameDocuments,
     )
-    const { text, iframes } = renderSnapshot(nodes, {
+    const { text, iframes, elements } = renderSnapshot(nodes, {
       refs,
       frameId,
       documentId,
       baseDepth,
       cursorHits,
     })
-    if (iframes.length === 0 || baseDepth >= MAX_FRAME_DEPTH) return text
+    if (iframes.length === 0 || baseDepth >= MAX_FRAME_DEPTH) {
+      return { text, elements }
+    }
 
     const lines = text.split('\n')
     // Splice bottom-up so earlier line indices stay valid as we insert.
@@ -151,17 +167,20 @@ export class Observer {
         stitch.backendNodeId,
       )
       if (!childFrameId) continue
-      const childText = await this.captureFrame(
+      const child = await this.captureFrame(
         childFrameId,
         refs,
         stitch.depth + 1,
         visited,
         rootSession,
         frameDocuments,
-      ).catch(() => '')
-      if (childText) lines.splice(stitch.lineIndex + 1, 0, childText)
+      ).catch(() => ({ text: '', elements: [] }))
+      if (child.text) lines.splice(stitch.lineIndex + 1, 0, child.text)
+      if (child.elements.length > 0) {
+        elements.splice(stitch.elementIndex, 0, ...child.elements)
+      }
     }
-    return lines.join('\n')
+    return { text: lines.join('\n'), elements }
   }
 
   private commit(result: CaptureResult): void {

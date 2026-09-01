@@ -17,6 +17,7 @@ import { defaultCorsConfig } from '../utils/cors'
 import { requireTrustedAppOrigin } from '../utils/request-auth'
 import { createAcpxProbeRoutes } from './acpx-probe'
 import { createAgentRoutes } from './agents'
+import { createBrowserRoutes } from './browser'
 import { createChatRoutes } from './chat'
 import { createConversationRoutes } from './conversations'
 import { createCreditsRoutes } from './credits'
@@ -87,6 +88,7 @@ export function createApiRoutes(deps: CreateApiRoutesDeps) {
       .route('/health', createHealthRoute({ browser }))
       .route('/shutdown', createShutdownRoute({ onShutdown }))
       .route('/status', createStatusRoute({ browser, activity }))
+      .route('/browser', createBrowserRoutes({ browser }))
       .route('/test-provider', createProviderRoutes({ browserosId }))
       .route('/refine-prompt', createRefinePromptRoutes({ browserosId }))
       .route('/oauth', oauthRoutes(tokenManager))

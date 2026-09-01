@@ -11,11 +11,26 @@ export interface IframeStitch {
   lineIndex: number
   /** Absolute indent depth of the iframe line. */
   depth: number
+  /** Number of interactive elements rendered before this iframe. */
+  elementIndex: number
 }
 
 export interface RenderResult {
   text: string
   iframes: IframeStitch[]
+  elements: InteractiveElement[]
+}
+
+/** Structured form of an actionable node from the rendered accessibility tree. */
+export interface InteractiveElement {
+  ref: string
+  role: string
+  name: string
+  value?: string
+  states: string[]
+  backendNodeId: number
+  frameId?: FrameId
+  cursorPointer: boolean
 }
 
 export interface RenderOptions {
@@ -40,6 +55,7 @@ export function renderSnapshot(
   const base = opts.baseDepth ?? 0
   const lines: string[] = []
   const iframes: IframeStitch[] = []
+  const elements: InteractiveElement[] = []
 
   const visit = (nodeId: string, depth: number): void => {
     const node = byId.get(nodeId)
@@ -65,18 +81,21 @@ export function renderSnapshot(
           backendNodeId: node.backendDOMNodeId,
           lineIndex: lines.length - 1,
           depth: base + depth,
+          elementIndex: elements.length,
         })
       }
       return
     }
 
-    lines.push(formatLine(node, role as string, name, base + depth, opts))
+    lines.push(
+      formatLine(node, role as string, name, base + depth, opts, elements),
+    )
     for (const childId of node.childIds ?? []) visit(childId, depth + 1)
   }
 
   for (const rootId of entryNodeIds(nodes)) visit(rootId, 0)
 
-  return { text: lines.join('\n'), iframes }
+  return { text: lines.join('\n'), iframes, elements }
 }
 
 /** Where to begin the walk: document roots if present, else the first node. */
@@ -108,11 +127,13 @@ function formatLine(
   name: string,
   depth: number,
   opts: RenderOptions,
+  elements: InteractiveElement[],
 ): string {
   let line = `${'  '.repeat(depth)}- ${role}`
   if (name) line += ` ${JSON.stringify(name)}`
 
-  for (const state of formatStates(node)) line += ` [${state}]`
+  const states = formatStates(node)
+  for (const state of states) line += ` [${state}]`
 
   const backendNodeId = node.backendDOMNodeId
   const cursorReasons =
@@ -132,6 +153,17 @@ function formatLine(
       frameId: opts.frameId,
     })
     line += ` [ref=${ref}]`
+    const value = VALUE_ROLES.has(role) ? strVal(node.value) : ''
+    elements.push({
+      ref,
+      role,
+      name,
+      ...(value && { value }),
+      states,
+      backendNodeId: backendNodeId as number,
+      ...(opts.frameId !== undefined && { frameId: opts.frameId }),
+      cursorPointer: cursorReasons !== undefined,
+    })
   }
   if (cursorReasons !== undefined) line += ' [cursor=pointer]'
 

@@ -26,6 +26,10 @@ function createTestConfig() {
     version: '0.0.0-test',
     browser: {
       isCdpConnected: () => false,
+      extractInteractiveElements: async (url: string) => ({
+        url: new URL(url).href,
+        elements: [],
+      }),
     },
     browserSession: {},
     executionDir: '/tmp/browseros-test',
@@ -71,6 +75,23 @@ describe('createApiRoutes', () => {
     await expect(response.json()).resolves.toEqual({
       status: 'ok',
       cdpConnected: false,
+    })
+  })
+
+  it('mounts the interactive elements API', async () => {
+    const response = await createTestApp().request(
+      '/browser/interactive-elements',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: 'https://example.com' }),
+      },
+    )
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({
+      url: 'https://example.com/',
+      elements: [],
     })
   })
 
