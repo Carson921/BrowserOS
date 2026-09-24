@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "ACL Prober",
+  "version": "1.0",
+  "description": "Tries to chrome.debugger.attach to targets it has no business touching, and reports what the browser said.",
+  "permissions": ["debugger", "tabs"],
+  "host_permissions": ["http://127.0.0.1:8899/*"],
+  "background": { "service_worker": "bg.js" }
+}
