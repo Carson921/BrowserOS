@@ -1,0 +1,6 @@
+pages/
+evidence/
+cases/
+__pycache__/
+*.pyc
+serve.log
