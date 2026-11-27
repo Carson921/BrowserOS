@@ -37,6 +37,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/system/ready': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Strict gate for callers that need agent tools to work, rather than only needing the process to answer. Deliberately separate from health so a transient link loss cannot be read as a reason to restart this process. */
+    get: operations['getReadiness']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/system/shutdown': {
     parameters: {
       query?: never
@@ -47,6 +64,23 @@ export interface paths {
     get?: never
     put?: never
     post: operations['shutdown']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/extension/update-ready': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Wake the sidecar to independently inspect the BrowserOS extension's staged update through CDP. The request carries no version and does not itself authorize a reload. Browser origins other than the Neo extension are denied. */
+    post: operations['notifyExtensionUpdateReady']
     delete?: never
     options?: never
     head?: never
@@ -85,6 +119,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/feedback/invitation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Whether this installation should be shown a feedback call invitation. */
+    get: operations['getFeedbackInvitation']
+    put?: never
+    /** @description Records what happened to the invitation. The first outcome spends this installation's single invitation, so later calls change the recorded outcome without ever granting another. */
+    post: operations['recordFeedbackInvite']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/settings/telemetry': {
     parameters: {
       query?: never
@@ -94,6 +146,39 @@ export interface paths {
     }
     get: operations['getTelemetry']
     put: operations['updateTelemetry']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/settings/agent': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getAgentSettings']
+    put: operations['updateAgentSettings']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/help/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Server-Sent Events. Sends an event named `help` at once and then whenever the open help requests change (one is opened, handed back, cancelled, consumed by the agent, or reaches its time limit). Each event's data is `{"version": <number>}` and carries no request details: read `GET /api/v1/sessions?status=live` for the requests themselves. */
+    get: operations['streamHelpEvents']
+    put?: never
     post?: never
     delete?: never
     options?: never
@@ -144,6 +229,41 @@ export interface paths {
     get?: never
     put?: never
     post: operations['cancelSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/sessions/{sessionId}/help/resolve': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Hand control back to a waiting agent after a human has taken over its page. */
+    post: operations['resolveHelp']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/sessions/{sessionId}/skill-draft': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Where making a skill from this finished task stands, shared by every view of the task. */
+    get: operations['getSkillDraft']
+    put?: never
+    /** @description Write a skill draft from this finished task through the decisions worker. Nothing is saved. A draft already written, or one being written, is returned instead of a new one. */
+    post: operations['draftSkillFromSession']
     delete?: never
     options?: never
     head?: never
@@ -278,6 +398,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/claude-desktop/extension': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Whether the Claude desktop app and its BrowserOS neo extension are installed, read from Claude's own record of installed extensions. */
+    get: operations['getClaudeDesktopExtension']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/claude-desktop/extension/install': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Fetches the pinned extension bundle, checks its hash, and opens it in the Claude desktop app, which shows its own install sheet for the person to confirm. Nothing is installed without that confirmation. */
+    post: operations['installClaudeDesktopExtension']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/audit/storage': {
     parameters: {
       query?: never
@@ -323,6 +477,26 @@ export interface paths {
     put?: never
     /** Apply the current retention policy immediately and reclaim disk space. */
     post: operations['runAuditCleanup']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/audit/agents': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Every agent that has a task in the audit history.
+     * @description One entry per agent slug, most tasks first. Covers the whole history, not one page, so a client can offer every agent as a filter.
+     */
+    get: operations['listAuditAgents']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -381,6 +555,41 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/skills/{name}/flow': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The skill's ultrafast flow file. */
+    get: operations['getSkillFlow']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/skills/{name}/ultrafast/approve-write': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Run the skill without the agent, so neo does it by itself, including its one click that changes something. */
+    post: operations['approveSkillWrite']
+    /** @description Run the skill with the agent again, so it reads each page as it goes. */
+    delete: operations['revokeSkillWrite']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/directory': {
     parameters: {
       query?: never
@@ -432,6 +641,323 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * This computer's plan.
+     * @description Answers from memory and never reaches the billing gateway, so it works offline and before launch.
+     */
+    get: operations['getPlan']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/pricing': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The plans and prices on sale.
+     * @description Cached for a few minutes. A cached copy is served while the billing gateway is down.
+     */
+    get: operations['getPlanPricing']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/checkout': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start buying a plan.
+     * @description Returns the hosted payment page. The payment page asks for the email; this request carries none.
+     */
+    post: operations['startPlanCheckout']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/checkout/{checkoutId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * A checkout's progress.
+     * @description Poll every couple of seconds while the payment page is open. On complete, the licence is verified and saved before the reply.
+     */
+    get: operations['getPlanCheckout']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/key': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The licence key this computer is on.
+     * @description Its first group and the computers on it. The key itself is never returned.
+     */
+    get: operations['getPlanKey']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/key/activate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Put this computer on a licence key.
+     * @description The pasted key is passed to the billing gateway and dropped. It is never stored, logged or returned.
+     */
+    post: operations['activatePlanKey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/key/computers/{installId}/remove': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Take a computer off this computer's key.
+     * @description Works for any computer on the key, including this one.
+     */
+    post: operations['removePlanComputer']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/key/computers/{installId}/rename': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Rename a computer on this computer's key.
+     * @description The name is kept when the key is pasted on that computer again.
+     */
+    post: operations['renamePlanComputer']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/key/reset': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Replace this computer's key with a new one.
+     * @description The new key is emailed and never returned. The old key stops working and every other computer leaves the key until the new one is pasted there.
+     */
+    post: operations['resetPlanKey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel the plan at the end of the period.
+     * @description ultrafast stays on until the period ends. Works from any computer on the key.
+     */
+    post: operations['cancelPlan']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/resume': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Keep a cancelled plan. */
+    post: operations['resumePlan']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/portal': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * A billing portal link.
+     * @description Plan, period and card changes happen there. The plan is refreshed shortly after.
+     */
+    post: operations['openPlanPortal']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/refresh': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Fetch a fresh licence now.
+     * @description At most once a minute; sooner calls return the saved plan. A failed refresh returns the saved plan with stale set.
+     */
+    post: operations['refreshPlan']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/dev': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Whether this build offers developer tools for the plan.
+     * @description Debug builds only. Release builds, staging included, do not have this route and answer 404, so the app shows no developer tools there.
+     */
+    get: operations['getPlanDevTools']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/dev/forget-this-computer': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Take this computer off its plan, the way a new computer starts.
+     * @description Debug builds only, for testing buying and the free trial again. Frees this computer's seat on its key when it is on one, then forgets the install and licence, so the next billing call registers a fresh install. The key, its other computers and the subscription do not change. Release builds answer 404.
+     */
+    post: operations['forgetThisComputer']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/plan/savings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * What ultrafast has done on this computer.
+     * @description Derived from the local task history, so it works offline. Tasks recorded before ultrafast kept its numbers count nothing.
+     */
+    get: operations['getPlanSavings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -442,8 +968,23 @@ export interface components {
       requestId?: string
     }
     HealthResponse: {
-      /** @enum {string} */
+      /**
+       * @description Reports only that this process is serving. It stays `ok` while the browser link is down, because the supervisor restarts the server on a non-200 and a restart cannot restore a link the operating system tore down. Read `browser` for whether agent tools can actually run.
+       * @enum {string}
+       */
       status: 'ok'
+      browser?: components['schemas']['BrowserLink']
+    }
+    /** @description The server's live connection to the browser it drives. */
+    BrowserLink: {
+      connected: boolean
+      /**
+       * Format: int64
+       * @description Milliseconds since the link was lost, while the server reconnects. Absent when connected.
+       */
+      downForMs: number | null
+      /** @description Why the link was last lost, when known. */
+      lastError: string | null
     }
     ShutdownResponse: {
       /** @enum {string} */
@@ -461,6 +1002,7 @@ export interface components {
       /** Format: uri */
       url: string
       capabilities?: components['schemas']['SystemCapabilities']
+      schema?: components['schemas']['SchemaStatus']
     }
     SystemCapabilities: {
       /**
@@ -474,6 +1016,47 @@ export interface components {
        * @description Maximum UTF-8 encoded request-body bytes accepted by canonical recording ingest.
        */
       recordingIngestMaxBytes?: number
+    }
+    /** @description How the data this server opened compares to the schema this build knows. When the database was migrated by a newer BrowserOS neo, the server runs read-forward on the columns it understands and reports the migrations it does not have, so the app can prompt the user to update BrowserOS neo to match its data. */
+    SchemaStatus: {
+      /** @description True when the database carries applied migrations this build does not contain. */
+      databaseAhead: boolean
+      /** @description Names of the applied migrations this build does not know. Empty unless databaseAhead is true. */
+      unknownMigrations: string[]
+    }
+    /** @description One live view a cockpit card asks for on the `/api/v1/screencasts` WebSocket: a session's current tab, or one tab of it. */
+    ScreencastWatch: {
+      sessionId: string
+      /**
+       * Format: int64
+       * @description Show this tab of the session; omitted follows the session's current tab.
+       */
+      browserTabId?: number
+    }
+    /** @description Client-to-server text message on the `/api/v1/screencasts` WebSocket. It names every watch the page wants and replaces the previous set; the server sends frames only for watches in the latest set. */
+    ScreencastWatchMessage: {
+      watch: components['schemas']['ScreencastWatch'][]
+    }
+    /** @description The JSON header of one server-to-client binary message on the `/api/v1/screencasts` WebSocket. A message is a big-endian u32 header length, this header, then the JPEG. */
+    ScreencastFrameHeader: {
+      /** @description The watched session, as the watch named it. */
+      sessionId: string
+      /**
+       * Format: int64
+       * @description The watched tab, as the watch named it; omitted when the watch follows the session.
+       */
+      browserTabId?: number
+      /**
+       * Format: int64
+       * @description The browser tab the frame shows.
+       */
+      tabId: number
+      url: string
+      /**
+       * Format: int64
+       * @description When the browser captured the frame, Unix epoch ms.
+       */
+      capturedAt: number
     }
     CockpitStats: {
       hasMeasuredStats: boolean
@@ -495,6 +1078,23 @@ export interface components {
       /** Format: int64 */
       toolCallCount: number
     }
+    /**
+     * @description shown is recorded when the card first reaches the screen, which is also what spends the installation's single invitation; clicked and dismissed record what the reader did with it afterwards.
+     * @enum {string}
+     */
+    FeedbackInviteOutcome: 'shown' | 'clicked' | 'dismissed'
+    FeedbackInvitation: {
+      /** @description Whether this installation should be offered a feedback call right now. False is returned for every refusal without saying which one applied. */
+      eligible: boolean
+      /**
+       * Format: uri
+       * @description Where the invitation points. Present only when eligible.
+       */
+      bookUrl?: string
+    }
+    RecordFeedbackInviteRequest: {
+      outcome: components['schemas']['FeedbackInviteOutcome']
+    }
     TelemetryState: {
       distinctId: string
       enabled: boolean
@@ -503,13 +1103,41 @@ export interface components {
     UpdateTelemetryRequest: {
       consent: boolean
     }
+    /** @description User settings for the tools BrowserOS neo offers to agents. */
+    AgentSettings: {
+      /** @description Whether agents are offered request_human_help and await_human_help. When false, agents are told to report a block in their own chat instead. */
+      humanHelpEnabled: boolean
+      /** @description Whether successful MCP tool replies include a tip to close the task's tab group when finished. */
+      taskCleanupTipEnabled: boolean
+      /** @description Whether a page neo acts on shows that neo is working on it and holds the person's clicks and typing until they take over. */
+      workingOverlayEnabled: boolean
+    }
+    UpdateAgentSettingsRequest: {
+      /** @description Omit to preserve the saved human help preference. */
+      humanHelpEnabled?: boolean
+      /** @description Omit to preserve the saved cleanup tip preference. */
+      taskCleanupTipEnabled?: boolean
+      /** @description Omit to preserve the saved working overlay preference. */
+      workingOverlayEnabled?: boolean
+    }
     /** @enum {string} */
     SessionStatus: 'live' | 'done' | 'failed' | 'cancelled'
+    /**
+     * @description Why the task stopped on its own. profileNeedsUltrafast: the task was set to work in a browser profile, and choosing a profile comes with ultrafast, which is off on this computer.
+     * @enum {string}
+     */
+    SessionStopReason: 'profileNeedsUltrafast'
+    SessionBrowserProfile: {
+      /** @description The profile's display name, such as Work. */
+      name: string
+    }
     /** @enum {string} */
     LiveSessionActivityState: 'active' | 'idle'
     LiveSessionState: {
       state: components['schemas']['LiveSessionActivityState']
       browserTabs: components['schemas']['SessionBrowserTab'][]
+      /** @description Present only while the agent is waiting for human help on this session. */
+      helpRequest?: components['schemas']['HelpRequest']
     }
     SessionBrowserTab: {
       /** Format: int64 */
@@ -543,6 +1171,61 @@ export interface components {
        */
       totalTokenEstimate: number
     }
+    /** @description What neo did on its own in this session's ultrafast runs (skills that ran without the agent, and pursue runs that read the page), summed. */
+    SessionUltrafastRun: {
+      /**
+       * Format: int64
+       * @description Time those runs took, in milliseconds.
+       */
+      durationMs: number
+      /**
+       * Format: int64
+       * @description Pages neo read itself during those runs.
+       */
+      pagesRead: number
+      /**
+       * Format: int64
+       * @description Estimated tokens of page text neo read itself that never went to the agent.
+       */
+      tokensSaved: number
+    }
+    /** @description One thing neo did on the page during pursue. */
+    SessionPursueStep: {
+      /**
+       * @description The kind of step, as recorded.
+       * @enum {string}
+       */
+      action:
+        | 'click'
+        | 'type'
+        | 'press'
+        | 'check'
+        | 'uncheck'
+        | 'select'
+        | 'scroll'
+        | 'drag'
+        | 'dialog'
+        | 'open'
+        | 'back'
+        | 'reload'
+      /** @description What the step carried when it was recorded: the text typed, the key pressed, the option chosen, or the site opened. Absent when nothing was recorded or the value was redacted. */
+      text?: string
+    }
+    /** @description What neo did with pursue in this session, derived from the steps it recorded while pursue ran. */
+    SessionPursueRun: {
+      /**
+       * @description How the session's last pursue ended: neo finished the goal, or handed the page back to the agent.
+       * @enum {string}
+       */
+      outcome: 'completed' | 'handed_back'
+      /**
+       * Format: int64
+       * @description Time the session's pursue calls took, in milliseconds.
+       */
+      durationMs: number
+      /** @description The steps neo took on the page, in order. */
+      steps: components['schemas']['SessionPursueStep'][]
+    }
     SessionSummary: {
       sessionId: string
       profileId?: string
@@ -570,8 +1253,19 @@ export interface components {
       latestScreenshotId?: number
       /** @description Estimated token consumption of this session's tool traffic, summed across all dispatches and refreshed live as they land. Present only when the session has dispatches and every one carries token-estimator v1; absent for legacy or otherwise unmeasured sessions. */
       tokenUsage?: components['schemas']['SessionTokenUsage']
+      /** @description Present only when this session had an ultrafast run: a skill that ran to the end without the agent, or a pursue that read the page. */
+      ultrafast?: components['schemas']['SessionUltrafastRun']
+      /** @description Present only when this session had a pursue call that finished its goal or handed the page back. */
+      pursue?: components['schemas']['SessionPursueRun']
       /** @description Present only on summaries returned by an explicit `status=live` list query. */
       live?: components['schemas']['LiveSessionState']
+      /** @description The skill saved from this task, when there is one. */
+      skillName?: string
+      /** @description The browser profile this task was set to work in, when it is not the original Default profile. Present on task detail only. */
+      browserProfile?: components['schemas']['SessionBrowserProfile']
+      /** @description True when an agent asked to choose a browser profile on a plan without ultrafast, so the task stayed in the Default profile. Present on task detail only. */
+      profileLocked?: boolean
+      stopReason?: components['schemas']['SessionStopReason']
     }
     SessionList: {
       items: components['schemas']['SessionSummary'][]
@@ -627,6 +1321,33 @@ export interface components {
       status: components['schemas']['SessionStatus']
       /** Format: int64 */
       cancelledDispatches: number
+    }
+    /** @enum {string} */
+    HelpRequestKind: 'login' | 'captcha' | 'approval' | 'other'
+    /** @description A pending request for human help from a blocked agent (sign-in, captcha, an approval it should not make). The agent waits until a human takes over the page and hands control back. */
+    HelpRequest: {
+      requestId: string
+      reason: string
+      details?: string
+      resumeHint?: string
+      kind?: components['schemas']['HelpRequestKind']
+      /**
+       * Format: int64
+       * @description The browser tab the human should take over.
+       */
+      browserTabId: number
+      url?: string
+      title?: string
+      /** Format: int64 */
+      requestedAt: number
+    }
+    /** @description Hand control back to the waiting agent, optionally with a note for it. */
+    ResolveHelpRequest: {
+      note?: string
+    }
+    ResolveHelpResponse: {
+      /** @description True when a pending request was found and signalled to resume. */
+      resolved: boolean
     }
     RecordingMetadata: {
       hasData: boolean
@@ -694,6 +1415,26 @@ export interface components {
     ConnectionList: {
       items: components['schemas']['Connection'][]
     }
+    ClaudeDesktopExtension: {
+      /** @description Whether the Claude desktop app is installed on this computer. */
+      claudeInstalled: boolean
+      /** @description Whether Claude has the BrowserOS neo extension installed. */
+      installed: boolean
+      /** @description The extension version Claude has installed. Present only when installed. */
+      installedVersion?: string
+      /** @description The extension version this server installs. */
+      availableVersion: string
+      /** @description Whether the installed extension is older than the available one. */
+      updateAvailable: boolean
+    }
+    /**
+     * @description opened means the extension file was handed to Claude, which now shows its own install sheet; missing means the Claude desktop app was not found.
+     * @enum {string}
+     */
+    ClaudeDesktopInstallStatus: 'opened' | 'missing'
+    ClaudeDesktopInstallResult: {
+      status: components['schemas']['ClaudeDesktopInstallStatus']
+    }
     /**
      * @description keepForever never deletes audit data automatically; deleteAfterDays removes audit data older than the accompanying days value.
      * @enum {string}
@@ -750,11 +1491,28 @@ export interface components {
       bytesReclaimed: number
       usage: components['schemas']['AuditStorageUsage']
     }
+    AuditAgent: {
+      /** @description The agent's slug, the value the session list's `slug` filter takes. */
+      slug: string
+      /** @description The display label from the agent's most recent task. */
+      label: string
+      /** Format: int64 */
+      taskCount: number
+      /**
+       * Format: int64
+       * @description Start of the agent's most recent task, in epoch milliseconds.
+       */
+      lastStartedAt: number
+    }
+    AuditAgentList: {
+      /** @description Ordered by task count, then by the most recent task. */
+      items: components['schemas']['AuditAgent'][]
+    }
     /**
-     * @description How the skill came to exist. `agent` authored via the MCP tool, `manual` created or edited by the user, `directory` installed from the catalog.
+     * @description How the skill came to exist. `agent` authored via the MCP tool, `manual` created or edited by the user, `directory` installed from the catalog, `history` made in the app from a finished task.
      * @enum {string}
      */
-    SkillOrigin: 'agent' | 'manual' | 'directory'
+    SkillOrigin: 'agent' | 'manual' | 'directory' | 'history'
     Skill: {
       /** @description Slug used as the on-disk folder name and the agent command. */
       name: string
@@ -795,6 +1553,7 @@ export interface components {
       /** Format: int64 */
       updatedAt: number
       tokenSavings?: components['schemas']['SkillTokenSavings']
+      ultrafast?: components['schemas']['SkillUltrafast']
     }
     SkillList: {
       items: components['schemas']['Skill'][]
@@ -816,6 +1575,14 @@ export interface components {
       clean: boolean
       /** @description The tool that failed, when the run is not clean. */
       erroredTool?: string
+      mode?: components['schemas']['SkillRunMode']
+      /**
+       * Format: int64
+       * @description The step the flow handed back at, for a handed_back run.
+       */
+      handoverStep?: number
+      /** @enum {string} */
+      handoverCause?: 'site_changed' | 'input_only' | 'transient' | 'unknown'
       /** Format: int64 */
       createdAt: number
     }
@@ -856,6 +1623,78 @@ export interface components {
        */
       measuredRunCount: number
     }
+    /**
+     * @description Where the skill's ultrafast flow stands. `none` means it has no flow and has not been offered one.
+     * @enum {string}
+     */
+    SkillUltrafastStatus:
+      | 'none'
+      | 'pending'
+      | 'verified'
+      | 'degraded'
+      | 'broken'
+      | 'off'
+    /** @description The skill's ultrafast flow. Present while ultrafast skills are enabled, and after the plan that turned them on ends (then `locked`). */
+    SkillUltrafast: {
+      status: components['schemas']['SkillUltrafastStatus']
+      /** @description Why the flow is off or broken, in plain words. */
+      reason?: string
+      /** Format: int64 */
+      flowVersion: number
+      /** @enum {string} */
+      effects?: 'read' | 'write'
+      /** @description Whether this write flow runs without the agent, by the user's choice for its current click. */
+      writeApproved: boolean
+      /** Format: int64 */
+      p50Ms?: number
+      /** Format: int64 */
+      verifiedAt?: number
+      /** Format: int64 */
+      repairedAt?: number
+      /** @description Ultrafast skills are off for this computer, so every skill runs with the agent and the choice can't change. */
+      locked?: boolean
+      runs?: components['schemas']['SkillUltrafastRuns']
+    }
+    /**
+     * @description Whether the skill runs with the user's agent reading each page, or neo runs it by itself.
+     * @enum {string}
+     */
+    SkillUltrafastRunsMode: 'with_agent' | 'without_agent'
+    /**
+     * @description Why the skill always runs with the agent, whatever the user chose.
+     * @enum {string}
+     */
+    SkillUltrafastAlwaysWith: 'pay' | 'order' | 'send' | 'delete'
+    /** @enum {string} */
+    SkillUltrafastChoiceVia: 'chat' | 'app'
+    /** @description How a skill that changes something runs when the user asks for it. Absent for a skill that only reads pages. */
+    SkillUltrafastRuns: {
+      mode: components['schemas']['SkillUltrafastRunsMode']
+      /** @description Whether the user chose for the skill's current click. Until then it runs with the agent. */
+      chosen: boolean
+      /** @description An earlier choice covered a different click, so the agent asks again. */
+      reask: boolean
+      alwaysWithAgent?: components['schemas']['SkillUltrafastAlwaysWith']
+      /** @description The step that changes something, in the skill's own words. */
+      click?: string
+      site?: string
+      via?: components['schemas']['SkillUltrafastChoiceVia']
+      /** Format: int64 */
+      chosenAt?: number
+      /** @description The user's own words when they chose in chat. */
+      answer?: string
+      /** @description The agent that relayed a chat answer. */
+      client?: string
+    }
+    SkillFlowSource: {
+      /** @description The flow.md file as stored beside SKILL.md. */
+      source: string
+    }
+    /**
+     * @description How the run was carried out. `handed_back` means the flow stopped and the agent finished the task.
+     * @enum {string}
+     */
+    SkillRunMode: 'ultrafast' | 'handed_back' | 'agent'
     SkillCreate: {
       name: string
       description: string
@@ -864,6 +1703,12 @@ export interface components {
       learnedNotes?: string[]
       /** @description Agents to link into. Defaults to every connected agent when omitted. */
       linkAgents?: components['schemas']['Harness'][]
+      /** @description The finished task this skill is made from. Saving twice for one task returns the skill already saved. */
+      sourceSessionId?: string
+      /** @description One sentence on what the skill does, written above its steps. */
+      summary?: string
+      /** @description The parts that change between runs, each with an example. */
+      inputs?: components['schemas']['SkillDraftInput'][]
     }
     SkillUpdate: {
       description?: string
@@ -875,6 +1720,60 @@ export interface components {
       learnedNotes?: string[]
       /** @description Replacement SKILL.md contents for a raw manual edit or agent authoring. */
       body?: string
+    }
+    /** @enum {string} */
+    SkillDraftEffects: 'read' | 'write'
+    /** @enum {string} */
+    SkillDraftConfidence: 'high' | 'low'
+    /** @enum {string} */
+    SkillDraftInputKind: 'text' | 'number' | 'date'
+    SkillDraftInput: {
+      name: string
+      label: string
+      example: string
+      kind: components['schemas']['SkillDraftInputKind']
+    }
+    SkillDraft: {
+      /** @description The skill's slug, without the neo- prefix. */
+      name: string
+      title: string
+      description: string
+      site: string
+      steps: string[]
+      inputs: components['schemas']['SkillDraftInput'][]
+      notes: string[]
+      effects: components['schemas']['SkillDraftEffects']
+      confidence: components['schemas']['SkillDraftConfidence']
+    }
+    /** @enum {string} */
+    SkillDraftState: 'none' | 'writing' | 'ready' | 'failed' | 'saved'
+    /** @enum {string} */
+    SkillDraftFailureCode:
+      | 'limit_reached'
+      | 'drafts_paused'
+      | 'draft_unusable'
+      | 'upstream_error'
+      | 'in_progress'
+    /** @enum {string} */
+    SkillDraftLimitScope: 'day' | 'month'
+    SkillDraftFailure: {
+      code: components['schemas']['SkillDraftFailureCode']
+      scope?: components['schemas']['SkillDraftLimitScope']
+      /** @description When the limit resets, as an ISO 8601 UTC time. */
+      resetsAt?: string
+    }
+    SkillDraftStatus: {
+      status: components['schemas']['SkillDraftState']
+      draftId?: string
+      draft?: components['schemas']['SkillDraft']
+      /** @description The skill saved from this task, once it is saved. */
+      skillName?: string
+      /**
+       * Format: int64
+       * @description Epoch ms after which a draft that was not saved is written again.
+       */
+      expiresAt?: number
+      failure?: components['schemas']['SkillDraftFailure']
     }
     DirectorySkill: {
       name: string
@@ -900,6 +1799,318 @@ export interface components {
       skill: components['schemas']['DirectorySkill']
       /** @description The catalog SKILL.md contents, shown for preview before install. */
       body: string
+    }
+    /**
+     * @description none: this computer has no plan. active: paid and renewing. ending: cancelled, ultrafast lasts until endsAt. paymentFailed: a payment failed and ultrafast lasts until graceUntil. unpaid: still billed but past the grace period, or paused, so features is empty while the key, the portal and cancel keep working.
+     * @enum {string}
+     */
+    PlanStatus: 'none' | 'active' | 'ending' | 'paymentFailed' | 'unpaid'
+    /** @description This computer's plan, read from the last verified licence. Reading it never reaches the billing gateway. */
+    Plan: {
+      /** @description False when this build has no billing gateway, in which case every other plan route answers 404 billing_unavailable. Also false while ultrafast is not on sale on this computer and it has no licence; then pricing and checkout answer 404 billing_unavailable and the other routes work as usual. */
+      available: boolean
+      /** @description The plan id, such as "ultrafast". Null when status is none. */
+      plan: string | null
+      /** @description The plan's display name from the pricing list, such as "ultrafast". */
+      planName: string | null
+      /** @description Feature flags the plan turns on. Empty when status is none or unpaid. */
+      features: string[]
+      status: components['schemas']['PlanStatus']
+      /**
+       * Format: int64
+       * @description End of the current billing period, in epoch milliseconds.
+       */
+      periodEnd: number | null
+      /**
+       * Format: int64
+       * @description When a cancelled plan stops, in epoch milliseconds. Set only while status is ending.
+       */
+      endsAt: number | null
+      /**
+       * Format: int64
+       * @description When the grace period after a failed payment ends, in epoch milliseconds. Set only while status is paymentFailed.
+       */
+      graceUntil: number | null
+      /** @description Whether the plan is a free trial. Absent when the licence does not say. */
+      trial?: boolean
+      trialKind?: components['schemas']['PlanTrialKind']
+      /**
+       * Format: int64
+       * @description When the free trial ends and the first payment is due, in epoch milliseconds. Present only while trial is true and the licence says when.
+       */
+      trialEndsAt?: number
+      /** @description Whether this computer is on a licence key. The key itself is never returned. */
+      onKey: boolean
+      /**
+       * Format: int64
+       * @description The last successful refresh from the billing gateway, in epoch milliseconds.
+       */
+      checkedAt: number | null
+      /** @description True when the last refresh failed and the saved licence is still valid. */
+      stale: boolean
+    }
+    /**
+     * @description How a free trial started. card: the person added a card at checkout and is charged when it ends. grant: a free trial link from the BrowserOS team, which the app treats as a paid plan. Present only while trial is true and the licence says.
+     * @enum {string}
+     */
+    PlanTrialKind: 'card' | 'grant'
+    /** @enum {string} */
+    PriceInterval: 'day' | 'week' | 'month' | 'year'
+    PlanPrice: {
+      interval: components['schemas']['PriceInterval']
+      /**
+       * Format: int32
+       * @description How many intervals one billing period lasts.
+       */
+      intervalCount: number
+      /**
+       * Format: int64
+       * @description The price per period in the currency's smallest unit, such as cents.
+       */
+      amount: number
+      /** @description Lower-case ISO 4217 code, such as "usd". */
+      currency: string
+      /**
+       * Format: int32
+       * @description The free trial days a new checkout on this price is offered, before the gateway checks whether this computer can have one. Absent or 0 when the price has no trial.
+       */
+      trialDays?: number
+    }
+    PricedPlan: {
+      plan: string
+      name: string
+      description: string | null
+      features: string[]
+      prices: components['schemas']['PlanPrice'][]
+    }
+    PlanPricing: {
+      plans: components['schemas']['PricedPlan'][]
+    }
+    StartPlanCheckoutRequest: {
+      plan: string
+      interval: components['schemas']['PriceInterval']
+      /**
+       * Format: int32
+       * @description Defaults to 1.
+       */
+      intervalCount?: number
+    }
+    PlanCheckout: {
+      /** @description The checkout's UUID, for polling its status. */
+      checkoutId: string
+      /**
+       * Format: uri
+       * @description The hosted payment page to open in a new tab.
+       */
+      url: string
+      /**
+       * Format: int32
+       * @description The free trial days this checkout actually starts with. 0 when the price offered a trial but this computer can't have one now, so the payment is taken today. Absent when the gateway does not say.
+       */
+      trialDays?: number
+    }
+    /** @enum {string} */
+    PlanCheckoutPhase: 'open' | 'complete' | 'expired'
+    /** @description A checkout's progress. The licence key is never included; it is sent by email only. */
+    PlanCheckoutStatus: {
+      status: components['schemas']['PlanCheckoutPhase']
+      /** @description This computer's plan once the checkout is complete and its licence is saved. Null until then. */
+      plan: components['schemas']['Plan'] | null
+    }
+    PlanComputer: {
+      /** @description The computer's install UUID. */
+      installId: string
+      /** @description The computer's name. It starts as the computer's own name and can be renamed from any computer on the key. */
+      label: string | null
+      /** @description The operating system, such as "macos", "windows" or "linux". */
+      platform: string
+      /**
+       * Format: int64
+       * @description When the computer last reached the billing gateway, in epoch milliseconds.
+       */
+      lastSeenAt: number
+      /**
+       * Format: int64
+       * @description When the computer joined the key, in epoch milliseconds.
+       */
+      activatedAt: number
+      thisComputer: boolean
+    }
+    /** @description The licence key this computer is on. Only its first group is returned, never the key. */
+    PlanKey: {
+      /** @description The key's first group, such as "7K2QM" for a key that starts NEO-7K2QM. It cannot be used as a key. */
+      hint: string
+      /**
+       * Format: int32
+       * @description How many computers the key can be on at once.
+       */
+      cap: number
+      computers: components['schemas']['PlanComputer'][]
+    }
+    ActivatePlanKeyRequest: {
+      /** @description The licence key from the email. Write only. It is passed to the billing gateway and never stored or returned. */
+      key: string
+      /** @description When the key is full, the install UUID of the computer this one takes the place of. */
+      replace?: string
+    }
+    RenamePlanComputerRequest: {
+      /** @description The new name, trimmed. Empty after trimming is refused. */
+      name: string
+    }
+    /** @description The result of activating, removing or resetting a key. A reset emails the new key and never returns it. */
+    PlanKeyChange: {
+      plan: components['schemas']['Plan']
+      /** @description The key this computer is on afterwards. Null when this computer removed itself. */
+      key: components['schemas']['PlanKey'] | null
+    }
+    /** @description A conflict from activating a key. key_full carries computers, the computers already on the key, so the request can be sent again with one to replace. already_subscribed carries none. */
+    PlanKeyFullError: {
+      code: string
+      message: string
+      requestId?: string
+      /** @description Present only when code is key_full. */
+      computers?: components['schemas']['PlanComputer'][]
+    }
+    /** @description A too_many_tries or rate_limited error. */
+    PlanRateLimitedError: {
+      code: string
+      message: string
+      requestId?: string
+      /**
+       * Format: int32
+       * @description How long to wait before trying again, when known.
+       */
+      retryAfterSeconds?: number
+    }
+    CancelPlanRequest: {
+      /** @description Why the person is cancelling, if they said. Never logged. */
+      feedback?: string
+    }
+    /** @enum {string} */
+    PlanPortalFlow: 'billing' | 'updateCard'
+    PlanPortalRequest: {
+      flow: components['schemas']['PlanPortalFlow']
+    }
+    PlanPortal: {
+      /**
+       * Format: uri
+       * @description The billing portal page to open in a new tab.
+       */
+      url: string
+    }
+    /** @description What ultrafast has done on this computer, from the task history: every task where ultrafast did work (a skill that ran without the agent, or a pursue that finished or handed back). */
+    PlanSavings: {
+      /** @description Time, pages read and tokens saved, summed across those tasks. Time includes every pursue; pages and tokens count only where neo counted them, so pursue runs from before that add time alone. */
+      totals: components['schemas']['SessionUltrafastRun']
+      /**
+       * Format: int64
+       * @description How many tasks ultrafast did work in.
+       */
+      tasks: number
+      /** @description The newest of those tasks, newest first, each with what neo measured (`ultrafast`) and what it did with pursue (`pursue`) where recorded. */
+      latest: components['schemas']['SessionSummary'][]
+      /** @description Present only once ultrafast has been on for this computer: what the Home meter shows since then. */
+      meter?: components['schemas']['PlanSavingsMeter']
+    }
+    /** @description The Home meter for an ultrafast customer, counted from the day this computer got ultrafast. */
+    PlanSavingsMeter: {
+      /**
+       * Format: int64
+       * @description When this computer got ultrafast, in epoch milliseconds: the first time it was on here, or the first ultrafast run if that came earlier.
+       */
+      since: number
+      /**
+       * Format: int64
+       * @description Estimated tokens neo kept off the agent since then: page descriptions instead of screenshots, plus the page text neo read itself during ultrafast runs. The two are measured differently, so this is an estimate.
+       */
+      tokensSaved: number
+      /** @description When each ultrafast task of the last 7 days last ran, in epoch milliseconds, newest first, for a by-day chart in local time. */
+      runTimes: number[]
+      /**
+       * Format: int32
+       * @description In tasks that used pursue, the average share of browser steps neo took itself, as a whole percent. Absent until such a task recorded a step.
+       */
+      neoStepShare?: number
+      /**
+       * Format: int64
+       * @description The shortest single ultrafast run: a skill that finished without the agent, or a pursue that finished or handed back. Absent before the first one.
+       */
+      fastestRunMs?: number
+      /** @description The meter's Details, for each period it can show. */
+      periods: components['schemas']['PlanSavingsPeriods']
+    }
+    /** @description What ultrafast and neo did in one period. */
+    PlanSavingsPeriod: {
+      /**
+       * Format: int64
+       * @description neo's page-description saving from sessions that ended in the period, plus the page text neo read itself in the period's ultrafast tasks.
+       */
+      tokensSaved: number
+      /**
+       * Format: int64
+       * @description Ultrafast tasks in the period.
+       */
+      runs: number
+      /**
+       * Format: int64
+       * @description Pages neo read itself in those tasks.
+       */
+      pagesRead: number
+      /**
+       * Format: int64
+       * @description Time neo's ultrafast runs took in those tasks.
+       */
+      durationMs: number
+      /**
+       * Format: int64
+       * @description The shortest single run in the period. Absent without one.
+       */
+      fastestRunMs?: number
+      /**
+       * Format: int32
+       * @description In the period's tasks that used pursue, the average share of browser steps neo took. Absent without one.
+       */
+      neoStepShare?: number
+      /**
+       * Format: int64
+       * @description The period's tasks that used pursue.
+       */
+      siteTasks: number
+      /**
+       * Format: int64
+       * @description Of those, the ones pursue finished without handing back.
+       */
+      siteTasksFinished: number
+      /** @description Sites with the most ultrafast tasks in the period, most first. */
+      topSites: components['schemas']['PlanSavingsSite'][]
+      /**
+       * Format: int64
+       * @description Time saved by every task that ended in the period.
+       */
+      timeSavedMs: number
+      /**
+       * Format: int64
+       * @description Tasks that ended in the period.
+       */
+      tasksFinished: number
+      /** @description When each of the period's ultrafast tasks last ran, in epoch milliseconds, newest first, for a chart by local day or week. */
+      runTimes: number[]
+    }
+    /** @description The Details numbers since this computer got ultrafast, and for the last 30 and 7 days. A task counts in a period when its last ultrafast run started in it; neo's own saving, time saved and tasks finished follow the cockpit's windows. */
+    PlanSavingsPeriods: {
+      /** @description Since this computer got ultrafast. Its tokensSaved is the meter's tokensSaved. */
+      since: components['schemas']['PlanSavingsPeriod']
+      last30Days: components['schemas']['PlanSavingsPeriod']
+      last7Days: components['schemas']['PlanSavingsPeriod']
+    }
+    PlanSavingsSite: {
+      /** @description The site, as the task list shows it. */
+      site: string
+      /**
+       * Format: int64
+       * @description Ultrafast tasks on that site in the period.
+       */
+      runs: number
     }
   }
   responses: {
@@ -957,6 +2168,42 @@ export interface components {
         'application/json': components['schemas']['ApiError']
       }
     }
+    /** @description forbidden, when the request comes from a browser origin other than the app. */
+    PlanForbidden: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['ApiError']
+      }
+    }
+    /** @description billing_unavailable when this build has no billing gateway, or not_found when the checkout or computer is unknown. */
+    PlanNotFound: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['ApiError']
+      }
+    }
+    /** @description too_many_tries or rate_limited. */
+    PlanRateLimited: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['PlanRateLimitedError']
+      }
+    }
+    /** @description billing_unreachable, when the billing gateway is down or this computer is offline. */
+    BillingUnreachable: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['ApiError']
+      }
+    }
     /** @description The browser origin is not allowed to write recordings. */
     Forbidden: {
       headers: {
@@ -978,6 +2225,8 @@ export interface components {
     RecordingBatchId: string
     /** @description Permanently marks this document stream partial after recorder-side loss. */
     RecordingGap: boolean
+    CheckoutId: string
+    InstallId: string
   }
   requestBodies: never
   headers: never
@@ -1015,7 +2264,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The server is ready. */
+      /** @description This process is serving. Always 200 while it can answer, including while the browser link is down; inspect `browser` to tell those apart. */
       200: {
         headers: {
           [name: string]: unknown
@@ -1025,6 +2274,36 @@ export interface operations {
         }
       }
       500: components['responses']['InternalError']
+    }
+  }
+  getReadiness: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The server holds a live link to the browser. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HealthResponse']
+        }
+      }
+      500: components['responses']['InternalError']
+      /** @description The server is serving but has no live link to the browser. */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HealthResponse']
+        }
+      }
     }
   }
   shutdown: {
@@ -1046,6 +2325,33 @@ export interface operations {
         }
       }
       500: components['responses']['InternalError']
+    }
+  }
+  notifyExtensionUpdateReady: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Notification accepted; activation is asynchronous. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Untrusted browser origin. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
     }
   }
   getSystemInfo: {
@@ -1087,6 +2393,53 @@ export interface operations {
           'application/json': components['schemas']['CockpitStats']
         }
       }
+      500: components['responses']['InternalError']
+    }
+  }
+  getFeedbackInvitation: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The invitation decision for this installation. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeedbackInvitation']
+        }
+      }
+      500: components['responses']['InternalError']
+    }
+  }
+  recordFeedbackInvite: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordFeedbackInviteRequest']
+      }
+    }
+    responses: {
+      /** @description The invitation decision after recording the outcome. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeedbackInvitation']
+        }
+      }
+      400: components['responses']['BadRequest']
       500: components['responses']['InternalError']
     }
   }
@@ -1137,6 +2490,73 @@ export interface operations {
       500: components['responses']['InternalError']
     }
   }
+  getAgentSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Current agent settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AgentSettings']
+        }
+      }
+      500: components['responses']['InternalError']
+    }
+  }
+  updateAgentSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateAgentSettingsRequest']
+      }
+    }
+    responses: {
+      /** @description Updated agent settings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AgentSettings']
+        }
+      }
+      400: components['responses']['BadRequest']
+      500: components['responses']['InternalError']
+    }
+  }
+  streamHelpEvents: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description A stream of `help` events until the client disconnects. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/event-stream': string
+        }
+      }
+    }
+  }
   listSessions: {
     parameters: {
       query?: {
@@ -1144,6 +2564,8 @@ export interface operations {
         slug?: string
         /** @description Use `live` to request a complete current snapshot with live browser state. */
         status?: components['schemas']['SessionStatus']
+        /** @description Only tasks that failed or were stopped. Applied before pagination, so pages stay full. */
+        needsAttention?: boolean
         site?: string
         search?: string
         since?: number
@@ -1217,6 +2639,100 @@ export interface operations {
       }
       404: components['responses']['NotFound']
       409: components['responses']['Conflict']
+      500: components['responses']['InternalError']
+    }
+  }
+  resolveHelp: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        sessionId: components['parameters']['SessionId']
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ResolveHelpRequest']
+      }
+    }
+    responses: {
+      /** @description The waiting agent was signalled to resume, or no pending request was found. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResolveHelpResponse']
+        }
+      }
+      400: components['responses']['BadRequest']
+      500: components['responses']['InternalError']
+    }
+  }
+  getSkillDraft: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        sessionId: components['parameters']['SessionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The draft's state, with the draft once it is ready. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SkillDraftStatus']
+        }
+      }
+      404: components['responses']['NotFound']
+      500: components['responses']['InternalError']
+    }
+  }
+  draftSkillFromSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        sessionId: components['parameters']['SessionId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The draft, or why it could not be written. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SkillDraftStatus']
+        }
+      }
+      /** @description not_entitled, when the plan does not include skill drafts. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      404: components['responses']['NotFound']
+      /** @description not_finished, when the task did not finish. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
       500: components['responses']['InternalError']
     }
   }
@@ -1307,6 +2823,8 @@ export interface operations {
   getSessionPreview: {
     parameters: {
       query?: {
+        /** @description Capture this currently session-owned browser tab. Omitted follows the most recently active owned tab; an unavailable or unowned tab returns 404. */
+        browserTabId?: number
         /** @description Ignored client cache-busting token for preview URLs. */
         refresh?: number
       }
@@ -1318,7 +2836,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Fresh viewport JPEG from the session's most recently active currently owned browser tab. */
+      /** @description Fresh viewport JPEG from the selected currently owned browser tab, or the most recently active owned tab when no selection is supplied. */
       200: {
         headers: {
           [name: string]: unknown
@@ -1479,6 +2997,48 @@ export interface operations {
       500: components['responses']['InternalError']
     }
   }
+  getClaudeDesktopExtension: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Claude desktop app and extension state. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ClaudeDesktopExtension']
+        }
+      }
+      500: components['responses']['InternalError']
+    }
+  }
+  installClaudeDesktopExtension: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The bundle was opened in Claude, or Claude was not found. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ClaudeDesktopInstallResult']
+        }
+      }
+      500: components['responses']['InternalError']
+    }
+  }
   getAuditStorage: {
     parameters: {
       query?: never
@@ -1542,6 +3102,27 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AuditCleanupResult']
+        }
+      }
+      500: components['responses']['InternalError']
+    }
+  }
+  listAuditAgents: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The agents that ran at least one task. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AuditAgentList']
         }
       }
       500: components['responses']['InternalError']
@@ -1698,6 +3279,80 @@ export interface operations {
       500: components['responses']['InternalError']
     }
   }
+  getSkillFlow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: components['parameters']['SkillName']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The flow source. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SkillFlowSource']
+        }
+      }
+      404: components['responses']['NotFound']
+      500: components['responses']['InternalError']
+    }
+  }
+  approveSkillWrite: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: components['parameters']['SkillName']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The skill with its updated ultrafast state. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Skill']
+        }
+      }
+      404: components['responses']['NotFound']
+      409: components['responses']['Conflict']
+      500: components['responses']['InternalError']
+    }
+  }
+  revokeSkillWrite: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: components['parameters']['SkillName']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The skill with its updated ultrafast state. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Skill']
+        }
+      }
+      404: components['responses']['NotFound']
+      409: components['responses']['Conflict']
+      500: components['responses']['InternalError']
+    }
+  }
   listDirectory: {
     parameters: {
       query?: {
@@ -1768,6 +3423,526 @@ export interface operations {
       }
       404: components['responses']['NotFound']
       409: components['responses']['Conflict']
+      500: components['responses']['InternalError']
+    }
+  }
+  getPlan: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The plan from the last verified licence. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Plan']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      500: components['responses']['InternalError']
+    }
+  }
+  getPlanPricing: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The plans on sale. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanPricing']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  startPlanCheckout: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartPlanCheckoutRequest']
+      }
+    }
+    responses: {
+      /** @description The checkout to open and poll. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanCheckout']
+        }
+      }
+      /** @description invalid_request, or unknown_plan when the plan or price is not on sale. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description already_subscribed, when this computer's key already has a live plan. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  getPlanCheckout: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        checkoutId: components['parameters']['CheckoutId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The checkout's status, with the plan once it is complete. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanCheckoutStatus']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  getPlanKey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The key's hint, cap and computers. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanKey']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description not_linked, when this computer is on no key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  activatePlanKey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ActivatePlanKeyRequest']
+      }
+    }
+    responses: {
+      /** @description The plan and key afterwards. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanKeyChange']
+        }
+      }
+      /** @description key_invalid, or invalid_request. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description key_full with the computers on the key, so the request can be sent again with one to replace; or already_subscribed, when this computer pays through another key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanKeyFullError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  removePlanComputer: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        installId: components['parameters']['InstallId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The plan and key afterwards. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanKeyChange']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description not_linked, when this computer is on no key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  renamePlanComputer: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        installId: components['parameters']['InstallId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RenamePlanComputerRequest']
+      }
+    }
+    responses: {
+      /** @description The key with the new name. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanKey']
+        }
+      }
+      /** @description invalid_request, when the name is empty or longer than 40 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description not_linked, when this computer is on no key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  resetPlanKey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The plan and new key's hint afterwards. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanKeyChange']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description not_linked, when this computer is on no key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  cancelPlan: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CancelPlanRequest']
+      }
+    }
+    responses: {
+      /** @description The plan afterwards, normally ending. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Plan']
+        }
+      }
+      400: components['responses']['BadRequest']
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description not_linked, when this computer is on no key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  resumePlan: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The plan afterwards, normally active. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Plan']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description not_linked, when this computer is on no key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  openPlanPortal: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PlanPortalRequest']
+      }
+    }
+    responses: {
+      /** @description The portal page to open. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanPortal']
+        }
+      }
+      400: components['responses']['BadRequest']
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      /** @description not_linked, when this computer is on no key. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiError']
+        }
+      }
+      429: components['responses']['PlanRateLimited']
+      500: components['responses']['InternalError']
+      503: components['responses']['BillingUnreachable']
+    }
+  }
+  refreshPlan: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The plan afterwards. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Plan']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['PlanNotFound']
+      500: components['responses']['InternalError']
+    }
+  }
+  getPlanDevTools: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description This is a debug build; the developer tools below are available. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['NotFound']
+    }
+  }
+  forgetThisComputer: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The plan afterwards, which reads none. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Plan']
+        }
+      }
+      403: components['responses']['PlanForbidden']
+      404: components['responses']['NotFound']
+      500: components['responses']['InternalError']
+    }
+  }
+  getPlanSavings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Totals and the newest ultrafast tasks. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanSavings']
+        }
+      }
+      403: components['responses']['PlanForbidden']
       500: components['responses']['InternalError']
     }
   }

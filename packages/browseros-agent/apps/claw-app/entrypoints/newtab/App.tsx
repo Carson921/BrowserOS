@@ -1,12 +1,14 @@
 import { DiagnosticsPage } from '@browseros/diagnostics/view'
 import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
-import { CockpitShell } from '@/components/layout/CockpitShell'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { Page } from '@/components/layout/Page'
 import { Analytics } from '@/modules/analytics/Analytics'
 import { Audit } from '@/screens/audit/Audit'
 import { Cockpit } from '@/screens/cockpit/Cockpit'
 import { Mcp } from '@/screens/mcp/Mcp'
-import { Replay } from '@/screens/replay/Replay'
+import { Pro } from '@/screens/pro/Pro'
+import { Settings } from '@/screens/settings/Settings'
 import { SkillDetail } from '@/screens/skills/SkillDetail'
 import { Skills } from '@/screens/skills/Skills'
 import { TaskDetailPage } from '@/screens/task-detail/TaskDetailPage'
@@ -17,19 +19,22 @@ export function App() {
     <HashRouter>
       <Analytics />
       <Routes>
-        <Route element={<CockpitShell />}>
+        <Route element={<AppLayout />}>
           <Route path="/" element={<Cockpit />} />
           <Route path="/mcp" element={<Mcp />} />
           <Route
             path="/diagnostics"
             element={
-              <div className="mx-auto max-w-5xl px-6 py-10">
+              <Page>
                 <DiagnosticsPage />
-              </div>
+              </Page>
             }
           />
           <Route path="/skills" element={<Skills />} />
           <Route path="/skills/:name" element={<SkillDetail />} />
+          <Route path="/pro" element={<Pro />} />
+          <Route path="/ultrafast" element={<Navigate to="/pro" replace />} />
+          <Route path="/settings" element={<Settings />} />
           <Route
             path="/audit"
             element={
@@ -50,7 +55,7 @@ export function App() {
             path="/audit/:sessionId/replay"
             element={
               <SensitiveRouteContent>
-                <Replay />
+                <TaskDetailPage focus="player" />
               </SensitiveRouteContent>
             }
           />

@@ -15,15 +15,30 @@ fn protocol_source_matches_pinned_chromium_input() -> Result<(), Box<dyn Error>>
     let protocol: Value = serde_json::from_slice(PROTOCOL)?;
     assert_eq!(
         protocol["domains"].as_array().map(Vec::len),
-        Some(58),
-        "the pinned ch1 combined protocol has 58 domains"
+        Some(62),
+        "the pinned combined protocol has 62 domains, BrowserOS's Passwords and Payments included"
     );
+    // These upstream additions belong to the full snapshot even though the Rust
+    // client does not compile them into its focused surface.
+    for name in ["Ads", "DigitalCredentials"] {
+        assert!(
+            protocol["domains"]
+                .as_array()
+                .is_some_and(|domains| { domains.iter().any(|domain| domain["domain"] == name) })
+        );
+    }
     let surface: Value = serde_json::from_slice(SURFACE)?;
-    assert_eq!(
-        surface["domains"].as_array().map(Vec::len),
-        Some(9),
-        "the compiled Rust surface should remain focused"
-    );
+    assert_eq!(surface["domains"].as_array().map(Vec::len), Some(9));
+    // Generated types derive Debug, which would print passwords and card
+    // numbers. Core sends these domains as JSON through its own types instead.
+    for name in ["Passwords", "Payments"] {
+        assert!(
+            surface["domains"]
+                .as_array()
+                .is_some_and(|domains| !domains.iter().any(|domain| domain["domain"] == name)),
+            "{name} must stay out of the compiled surface"
+        );
+    }
     Ok(())
 }
 
@@ -71,6 +86,38 @@ fn generated_surface_includes_runtime_members_and_tombstones() -> Result<(), Box
     };
 
     assert_eq!(serde_json::to_value(params)?["hidden"], true);
+    Ok(())
+}
+
+#[test]
+fn generated_page_apc_binding_serializes_params_and_decodes_binary_as_string()
+-> Result<(), Box<dyn Error>> {
+    let params = page::GetAnnotatedPageContentParams {
+        include_actionable_information: Some(true),
+    };
+    let encoded_params = serde_json::to_value(&params)?;
+    assert_eq!(
+        encoded_params,
+        serde_json::json!({ "includeActionableInformation": true })
+    );
+    let roundtrip_params: page::GetAnnotatedPageContentParams =
+        serde_json::from_value(encoded_params)?;
+    assert_eq!(roundtrip_params, params);
+    assert_eq!(
+        serde_json::to_value(page::GetAnnotatedPageContentParams::default())?,
+        serde_json::json!({})
+    );
+
+    let result = page::GetAnnotatedPageContentResult {
+        content: "CgYIARABGgA+L/0=".to_string(),
+    };
+    let encoded_result = serde_json::to_string(&result)?;
+    assert_eq!(encoded_result, r#"{"content":"CgYIARABGgA+L/0="}"#);
+    let decoded_result: page::GetAnnotatedPageContentResult =
+        serde_json::from_str(&encoded_result)?;
+    let decoded_content: String = decoded_result.content.clone();
+    assert_eq!(decoded_content, "CgYIARABGgA+L/0=");
+    assert_eq!(decoded_result, result);
     Ok(())
 }
 

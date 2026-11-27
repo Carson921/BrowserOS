@@ -1,14 +1,32 @@
 import type {
+  ActivatePlanKeyRequest,
+  AgentSettings,
   AppendRecordingEventsResponse,
+  AuditAgentList,
   AuditCleanupResult,
   AuditRetention,
   AuditStorageState,
+  CancelPlanRequest,
   CancelSessionResponse,
+  ClaudeDesktopExtension,
+  ClaudeDesktopInstallResult,
   CockpitStats,
   Connection,
   ConnectionList,
+  FeedbackInvitation,
   HealthResponse,
+  Plan,
+  PlanCheckout,
+  PlanCheckoutStatus,
+  PlanKey,
+  PlanKeyChange,
+  PlanPortal,
+  PlanPortalRequest,
+  PlanPricing,
+  PlanSavings,
+  RecordFeedbackInviteRequest,
   RecordingMetadata,
+  ResolveHelpResponse,
   SessionDetail,
   SessionList,
   SessionScreenshotList,
@@ -17,11 +35,15 @@ import type {
   Skill,
   SkillCreate,
   SkillDetail,
+  SkillDraftStatus,
+  SkillFlowSource,
   SkillList,
   SkillRunList,
   SkillUpdate,
+  StartPlanCheckoutRequest,
   SystemInfo,
   TelemetryState,
+  UpdateAgentSettingsRequest,
 } from '@browseros/claw-api'
 import createClient, { type Client } from 'openapi-fetch'
 import { ApiResponseError } from './errors'
@@ -76,6 +98,17 @@ export interface ListSkillRunsRequest {
   limit?: number
 }
 
+export type PlanCheckoutRequest =
+  operations['getPlanCheckout']['parameters']['path']
+
+export type PlanComputerRequest =
+  operations['removePlanComputer']['parameters']['path']
+
+export interface RenamePlanComputerOperationRequest {
+  installId: PlanComputerRequest['installId']
+  name: string
+}
+
 type ApiResult<T> =
   | { data: T; response: Response }
   | { error: unknown; response: Response }
@@ -121,8 +154,32 @@ export class ClawApiClient {
     return this.unwrap(await this.client.GET('/api/v1/cockpit/stats'))
   }
 
+  async getFeedbackInvitation(): Promise<FeedbackInvitation> {
+    return this.unwrap(await this.client.GET('/api/v1/feedback/invitation'))
+  }
+
+  async recordFeedbackInvite(
+    body: RecordFeedbackInviteRequest,
+  ): Promise<FeedbackInvitation> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/feedback/invitation', { body }),
+    )
+  }
+
   async getTelemetry(): Promise<TelemetryState> {
     return this.unwrap(await this.client.GET('/api/v1/settings/telemetry'))
+  }
+
+  async getAgentSettings(): Promise<AgentSettings> {
+    return this.unwrap(await this.client.GET('/api/v1/settings/agent'))
+  }
+
+  async updateAgentSettings(
+    body: UpdateAgentSettingsRequest,
+  ): Promise<AgentSettings> {
+    return this.unwrap(
+      await this.client.PUT('/api/v1/settings/agent', { body }),
+    )
   }
 
   async getAuditStorage(): Promise<AuditStorageState> {
@@ -139,6 +196,10 @@ export class ClawApiClient {
 
   async runAuditCleanup(): Promise<AuditCleanupResult> {
     return this.unwrap(await this.client.POST('/api/v1/audit/cleanup'))
+  }
+
+  async listAuditAgents(): Promise<AuditAgentList> {
+    return this.unwrap(await this.client.GET('/api/v1/audit/agents'))
   }
 
   async updateTelemetry(
@@ -171,6 +232,37 @@ export class ClawApiClient {
     return this.unwrap(
       await this.client.POST('/api/v1/sessions/{sessionId}/cancel', {
         params: { path: request },
+      }),
+    )
+  }
+
+  /** Where making a skill from this finished task stands. */
+  async getSkillDraft(request: SessionRequest): Promise<SkillDraftStatus> {
+    return this.unwrap(
+      await this.client.GET('/api/v1/sessions/{sessionId}/skill-draft', {
+        params: { path: request },
+      }),
+    )
+  }
+
+  /** Writes a skill draft from this finished task, or returns the one already written. */
+  async draftSkillFromSession(
+    request: SessionRequest,
+  ): Promise<SkillDraftStatus> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/sessions/{sessionId}/skill-draft', {
+        params: { path: request },
+      }),
+    )
+  }
+
+  async resolveHelp(
+    request: SessionRequest & { note?: string },
+  ): Promise<ResolveHelpResponse> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/sessions/{sessionId}/help/resolve', {
+        params: { path: { sessionId: request.sessionId } },
+        body: { note: request.note },
       }),
     )
   }
@@ -217,8 +309,10 @@ export class ClawApiClient {
       await this.client.GET('/api/v1/sessions/{sessionId}/preview', {
         params: {
           path: { sessionId: request.sessionId },
-          query:
-            request.refresh === undefined ? {} : { refresh: request.refresh },
+          query: {
+            refresh: request.refresh,
+            browserTabId: request.browserTabId,
+          },
         },
         parseAs: 'blob',
       }),
@@ -269,6 +363,18 @@ export class ClawApiClient {
     )
   }
 
+  async getClaudeDesktopExtension(): Promise<ClaudeDesktopExtension> {
+    return this.unwrap(
+      await this.client.GET('/api/v1/claude-desktop/extension'),
+    )
+  }
+
+  async installClaudeDesktopExtension(): Promise<ClaudeDesktopInstallResult> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/claude-desktop/extension/install'),
+    )
+  }
+
   async listSkills(): Promise<SkillList> {
     return this.unwrap(await this.client.GET('/api/v1/skills'))
   }
@@ -311,11 +417,141 @@ export class ClawApiClient {
     )
   }
 
+  async getSkillFlow(request: SkillNameRequest): Promise<SkillFlowSource> {
+    return this.unwrap(
+      await this.client.GET('/api/v1/skills/{name}/flow', {
+        params: { path: request },
+      }),
+    )
+  }
+
+  async approveSkillWrite(request: SkillNameRequest): Promise<Skill> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/skills/{name}/ultrafast/approve-write', {
+        params: { path: request },
+      }),
+    )
+  }
+
+  async revokeSkillWrite(request: SkillNameRequest): Promise<Skill> {
+    return this.unwrap(
+      await this.client.DELETE(
+        '/api/v1/skills/{name}/ultrafast/approve-write',
+        {
+          params: { path: request },
+        },
+      ),
+    )
+  }
+
+  async getPlan(): Promise<Plan> {
+    return this.unwrap(await this.client.GET('/api/v1/plan'))
+  }
+
+  async getPlanPricing(): Promise<PlanPricing> {
+    return this.unwrap(await this.client.GET('/api/v1/plan/pricing'))
+  }
+
+  async getPlanSavings(): Promise<PlanSavings> {
+    return this.unwrap(await this.client.GET('/api/v1/plan/savings'))
+  }
+
+  async startPlanCheckout(
+    body: StartPlanCheckoutRequest,
+  ): Promise<PlanCheckout> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/plan/checkout', { body }),
+    )
+  }
+
+  async getPlanCheckout(
+    request: PlanCheckoutRequest,
+  ): Promise<PlanCheckoutStatus> {
+    return this.unwrap(
+      await this.client.GET('/api/v1/plan/checkout/{checkoutId}', {
+        params: { path: request },
+      }),
+    )
+  }
+
+  async getPlanKey(): Promise<PlanKey> {
+    return this.unwrap(await this.client.GET('/api/v1/plan/key'))
+  }
+
+  /** The key is sent once and never comes back in any reply. */
+  async activatePlanKey(body: ActivatePlanKeyRequest): Promise<PlanKeyChange> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/plan/key/activate', { body }),
+    )
+  }
+
+  async removePlanComputer(
+    request: PlanComputerRequest,
+  ): Promise<PlanKeyChange> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/plan/key/computers/{installId}/remove', {
+        params: { path: request },
+      }),
+    )
+  }
+
+  async renamePlanComputer(
+    request: RenamePlanComputerOperationRequest,
+  ): Promise<PlanKey> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/plan/key/computers/{installId}/rename', {
+        params: { path: { installId: request.installId } },
+        body: { name: request.name },
+      }),
+    )
+  }
+
+  /** The new key is emailed; the reply carries only its hint. */
+  async resetPlanKey(): Promise<PlanKeyChange> {
+    return this.unwrap(await this.client.POST('/api/v1/plan/key/reset'))
+  }
+
+  async cancelPlan(body: CancelPlanRequest = {}): Promise<Plan> {
+    return this.unwrap(await this.client.POST('/api/v1/plan/cancel', { body }))
+  }
+
+  async resumePlan(): Promise<Plan> {
+    return this.unwrap(await this.client.POST('/api/v1/plan/resume'))
+  }
+
+  async openPlanPortal(body: PlanPortalRequest): Promise<PlanPortal> {
+    return this.unwrap(await this.client.POST('/api/v1/plan/portal', { body }))
+  }
+
+  async refreshPlan(): Promise<Plan> {
+    return this.unwrap(await this.client.POST('/api/v1/plan/refresh'))
+  }
+
+  /** Debug builds only. False where the server has no developer tools: every release build. */
+  async hasPlanDevTools(): Promise<boolean> {
+    try {
+      this.expectSuccess(await this.client.GET('/api/v1/plan/dev'))
+      return true
+    } catch (error) {
+      if (error instanceof ApiResponseError && error.response.status === 404) {
+        return false
+      }
+      throw error
+    }
+  }
+
+  /** Debug builds only: takes this computer off its plan, the way a new computer starts. */
+  async forgetThisComputer(): Promise<Plan> {
+    return this.unwrap(
+      await this.client.POST('/api/v1/plan/dev/forget-this-computer'),
+    )
+  }
+
   private unwrap<T>(result: ApiResult<T | undefined>): T {
     const errorResponse = this.responseClones.get(result.response)
     this.responseClones.delete(result.response)
     if ('error' in result) {
-      throw new ApiResponseError(errorResponse ?? result.response)
+      throw new ApiResponseError(errorResponse ?? result.response, result.error)
     }
     if (result.data === undefined) {
       throw new Error('BrowserOS neo API returned an empty success response')
@@ -328,7 +564,7 @@ export class ClawApiClient {
     const errorResponse = this.responseClones.get(result.response)
     this.responseClones.delete(result.response)
     if ('error' in result) {
-      throw new ApiResponseError(errorResponse ?? result.response)
+      throw new ApiResponseError(errorResponse ?? result.response, result.error)
     }
   }
 }

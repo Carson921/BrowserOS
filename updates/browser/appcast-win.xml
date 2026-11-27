@@ -7,18 +7,18 @@
     <language>en</language>
 
     <item>
-      <title>BrowserOS - 0.50.3</title>
+      <title>BrowserOS - 0.51.0</title>
       <description sparkle:format="plain-text">
       </description>
-      <sparkle:version>10000.0.50.3.0</sparkle:version>
-      <sparkle:shortVersionString>0.50.3</sparkle:shortVersionString>
-      <pubDate>Sun, 06 Sep 2026 09:28:47 +0000</pubDate>
+      <sparkle:version>10000.0.51.0.0</sparkle:version>
+      <sparkle:shortVersionString>0.51.0</sparkle:shortVersionString>
+      <pubDate>Mon, 05 Oct 2026 21:18:03 +0000</pubDate>
       <link>https://www.browseros.com/</link>
       <enclosure
-        url="http://cdn.browseros.com/releases/browseros/0.50.3/win/BrowserOS_v0.50.3_x64_installer.exe"
+        url="http://cdn.browseros.com/releases/browseros/0.51.0/win/BrowserOS_v0.51.0_x64_installer.exe"
         sparkle:os="windows"
-        sparkle:edSignature="XDdY6rO9TnDESzq9zQupqDKpyQ3g7OQY6e2fkAgITrk+2FLxhDoCJdjq0HrmI/bU1qXlqG0pXErYOaYxNDUrBw=="
-        length="152070712"
+        sparkle:edSignature="QV84GNg6puOafZBLS04yX812JYaBkgz0tbza+JxpcTesTQqQFRJQkzNI9UVJdmBbkvrCj/EYdH9Y2HPsrW0eBQ=="
+        length="160618552"
         type="application/octet-stream" />
     </item>
 

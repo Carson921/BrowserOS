@@ -4,8 +4,13 @@ pub enum CdpError {
     Protocol { code: i64, message: String },
     #[error("CDP request timed out: {method}")]
     Timeout { method: String },
+    /// The socket went down while the request waited for its reply. The cause is recorded
+    /// before this error is delivered: [`crate::CdpClient::last_connection_loss`].
     #[error("CDP connection lost")]
     ConnectionLost,
+    /// Bound dispatch was rejected before writing to a different socket incarnation.
+    #[error("CDP connection epoch changed: expected {expected}, actual {actual}")]
+    ConnectionEpochChanged { expected: u64, actual: u64 },
     #[error("CDP not connected")]
     NotConnected,
     #[error("no session with given id")]

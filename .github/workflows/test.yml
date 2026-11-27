@@ -19,13 +19,23 @@ on:
       - .github/workflows/publish-server-ota.yml
       - .github/workflows/release-*.yml
       - packages/browseros-agent/**
+      # claw-server's tests check every key the shipped behaviour file documents.
+      - packages/browseros/docker/neo/neo.toml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  BROWSEROS_APPIMAGE_URL: https://files.browseros.com/download/BrowserOS.AppImage
+  # The desktop BrowserOS every browser suite runs on, pinned to one versioned build by URL and
+  # sha256, as packages/browseros-agent/crates/neo-sdk/neo-server/docker/browser.lock pins Neo.
+  # The build must carry the APC contract that the Rust snapshot engine requires: the public
+  # download alias (download/BrowserOS.AppImage) still serves 0.51.0, which predates it. Bump
+  # the three lines together from releases/browseros/<version>/linux/release.json. R2 objects
+  # can be overwritten, so the sha256 check, not the URL, is what holds the pin.
+  BROWSEROS_APPIMAGE_VERSION: 0.53.0.2
+  BROWSEROS_APPIMAGE_URL: https://cdn.browseros.com/releases/browseros/0.53.0.2/linux/BrowserOS_v0.53.0.2_x64.AppImage
+  BROWSEROS_APPIMAGE_SHA256: ca783a838111277e874589f72cd6ecb882f4b61f829224292bf0cf7664bd1e8b
 
 concurrency:
   group: tests-${{ github.event.pull_request.number || github.ref }}
@@ -99,6 +109,11 @@ jobs:
         if: matrix.needs_rust == true
         uses: Swatinem/rust-cache@v2
         with:
+          # A fresh key namespace. Caches saved while the repo used a shared
+          # Cargo build-dir hold the compiled output in ~/.cargo/build/browseros,
+          # which cargo no longer reads; an exact hit on one would restore
+          # nothing useful and, being a hit, never save a replacement.
+          prefix-key: browseros-target-v1
           workspaces: packages/browseros-agent
           # Without this the key embeds GITHUB_JOB, so the warm cache produced
           # on main by a differently named job could never be restored here.
@@ -111,29 +126,16 @@ jobs:
           # cargo fingerprints by rustc version itself, so a toolchain change
           # rebuilds rather than reusing the wrong artifacts.
           add-rust-environment-hash-key: false
-          # Intermediate artifacts live outside the checkout so worktrees can
-          # share them, and rust-cache only saves workspace target dirs plus the
-          # registry and git caches by default. Name the build dir explicitly or
-          # every run would recompile the dependency graph from scratch.
-          cache-directories: ~/.cargo/build/browseros
 
       - name: Install dependencies
         run: bun ci
 
-      - name: Resolve BrowserOS cache key
-        if: matrix.needs_browser == true
-        id: browseros-cache-key
-        run: |
-          set -euo pipefail
-          headers="$(curl -fsSI "$BROWSEROS_APPIMAGE_URL")"
-          etag="$(printf '%s\n' "$headers" | awk 'BEGIN{IGNORECASE=1} /^etag:/ {sub(/\r$/, "", $2); gsub(/"/, "", $2); print $2; exit}')"
-          last_modified="$(printf '%s\n' "$headers" | awk 'BEGIN{IGNORECASE=1} /^last-modified:/ {$1=""; sub(/^ /, ""); sub(/\r$/, ""); print; exit}')"
-          raw_key="${etag:-$last_modified}"
-          if [ -z "$raw_key" ]; then
-            raw_key="$BROWSEROS_APPIMAGE_URL"
-          fi
-          cache_key="$(printf '%s' "$raw_key" | shasum -a 256 | awk '{print $1}')"
-          echo "key=browseros-appimage-${{ runner.os }}-$cache_key" >> "$GITHUB_OUTPUT"
+      # Local fixture tests only: this must never submit a job to the shared fleet.
+      # Transfer fixtures additionally require the complete pinned Crabbox release;
+      # those are run manually as documented in tools/remote-builds/README.md.
+      - name: Check remote-build admission and cleanup helpers
+        if: matrix.suite == 'claw-sdk-quality'
+        run: python3 -m unittest discover -s tools/remote-builds -p 'test_*.py' -v
 
       - name: Restore BrowserOS cache
         if: matrix.needs_browser == true
@@ -141,14 +143,25 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: packages/browseros-agent/.ci/bin/BrowserOS.AppImage
-          key: ${{ steps.browseros-cache-key.outputs.key }}
+          # The pinned sha256 names these exact bytes, so it is the whole cache identity.
+          key: browseros-appimage-${{ runner.os }}-${{ env.BROWSEROS_APPIMAGE_SHA256 }}
 
       - name: Download BrowserOS
         if: matrix.needs_browser == true && steps.browseros-cache.outputs.cache-hit != 'true'
         run: |
+          set -euo pipefail
           mkdir -p .ci/bin
-          curl -fsSL "$BROWSEROS_APPIMAGE_URL" -o .ci/bin/BrowserOS.AppImage
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 300 \
+            -o .ci/bin/BrowserOS.AppImage "$BROWSEROS_APPIMAGE_URL"
           chmod +x .ci/bin/BrowserOS.AppImage
+
+      # Runs on a cache hit too, so no suite starts on bytes other than the pinned build's.
+      - name: Verify BrowserOS
+        if: matrix.needs_browser == true
+        run: |
+          set -euo pipefail
+          echo "$BROWSEROS_APPIMAGE_SHA256  .ci/bin/BrowserOS.AppImage" | sha256sum -c -
+          echo "BrowserOS $BROWSEROS_APPIMAGE_VERSION: $BROWSEROS_APPIMAGE_URL"
 
       - name: Prepare BrowserOS wrapper
         if: matrix.needs_browser == true
@@ -158,7 +171,7 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           export APPIMAGE_EXTRACT_AND_RUN=1
-          # Chromium's hidden-window APIs require a real X11 platform.
+          # Cases that match hosted Neo's headed rendering need an X11 display.
           if [ "${BROWSEROS_TEST_HEADLESS:-true}" = "false" ]; then
             export XDG_SESSION_TYPE=x11
             exec xvfb-run --auto-servernum "$(dirname "$0")/BrowserOS.AppImage" "$@"
@@ -175,7 +188,9 @@ jobs:
         id: test
         env:
           BROWSEROS_BINARY: ${{ github.workspace }}/packages/browseros-agent/.ci/bin/browseros
-          BROWSEROS_TEST_HEADLESS: ${{ matrix.suite == 'claw-mcp' && 'false' || 'true' }}
+          # Keep the suite headless by default. Individual visual cases can
+          # request headed rendering; the wrapper starts Xvfb for those launches.
+          BROWSEROS_TEST_HEADLESS: "true"
           BROWSEROS_TEST_EXTRA_ARGS: --no-sandbox --disable-dev-shm-usage
           BROWSEROS_JUNIT_PATH: ${{ github.workspace }}/packages/browseros-agent/${{ matrix.junit_path }}
         run: |

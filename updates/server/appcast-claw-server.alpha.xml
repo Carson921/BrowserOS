@@ -7,52 +7,52 @@
     <language>en</language>
 
     <item>
-      <sparkle:version>0.0.52</sparkle:version>
-      <pubDate>Fri, 04 Sep 2026 17:18:57 +0000</pubDate>
+      <sparkle:version>0.0.102</sparkle:version>
+      <pubDate>Tue, 24 Nov 2026 13:38:27 +0000</pubDate>
 
       <!-- macOS arm64 -->
       <enclosure
-        url="https://cdn.browseros.com/server/browserclaw_server_0.0.52_darwin_arm64.zip"
+        url="https://cdn.browseros.com/server/browserclaw_server_0.0.102_darwin_arm64.zip"
         sparkle:os="macos"
         sparkle:arch="arm64"
-        sparkle:edSignature="DoCxy+e/XjQVykFJyNmuvCAHMYY3CzRZQdujzHpx+HWxnwBYbJ2VWlFpLtR3yYHA9gw9oK+WtNqGNg+bgh7IDQ=="
-        length="11096648"
+        sparkle:edSignature="/IaClZKEEoU/vM5GkVVmCEDi1ay5aE+Tau3b77cHvURzoPxuzX9nbEUMMswaFVvm7baDPqwTtXPpTTNGjQFPAg=="
+        length="23671051"
         type="application/zip"/>
 
       <!-- macOS x86_64 -->
       <enclosure
-        url="https://cdn.browseros.com/server/browserclaw_server_0.0.52_darwin_x64.zip"
+        url="https://cdn.browseros.com/server/browserclaw_server_0.0.102_darwin_x64.zip"
         sparkle:os="macos"
         sparkle:arch="x86_64"
-        sparkle:edSignature="bxOWGpmNjmU1uJfC5A0uTshW3fSuWOogycKWqUhgQQjQEzdVdKj1fIuldgeKN3YANj8zii4nS5bkci65M9fKAw=="
-        length="12280798"
+        sparkle:edSignature="2G3BDDkSrQKpu6MZ/BuMJi6KkROlsRTWJ0tSjoMwOzxsaRQYaBbu4sfWrMlZ7nh9fmwX+TevPMhlvy6iSq6pDg=="
+        length="26472813"
         type="application/zip"/>
 
       <!-- Linux arm64 -->
       <enclosure
-        url="https://cdn.browseros.com/server/browserclaw_server_0.0.52_linux_arm64.zip"
+        url="https://cdn.browseros.com/server/browserclaw_server_0.0.102_linux_arm64.zip"
         sparkle:os="linux"
         sparkle:arch="arm64"
-        sparkle:edSignature="3AZYVXoBAp5R10pWfylCuZB2ipFMOjnFL3KE8TlbfZxPKZDEJEIAhyRAIAsYOmxY3Kz1hc8VDpo5iA0gpN2mAQ=="
-        length="11516919"
+        sparkle:edSignature="UB4DzHwKWxJooKoXQYBOXPWhodSwhwfBdvmaJ9zZuSxVRRGr2cZgkeZGZtp/LvmVSHflCeQQ6i0pjcB8ObIXAw=="
+        length="24547679"
         type="application/zip"/>
 
       <!-- Linux x86_64 -->
       <enclosure
-        url="https://cdn.browseros.com/server/browserclaw_server_0.0.52_linux_x64.zip"
+        url="https://cdn.browseros.com/server/browserclaw_server_0.0.102_linux_x64.zip"
         sparkle:os="linux"
         sparkle:arch="x86_64"
-        sparkle:edSignature="JhBFCYSH5j3PTiQ+QFnZm4mTqCmPMDyQOCN208Wa0W0MIp/jL1vs+bwY93lbFSQaFV12u9fsMxODWWWVPLGwBw=="
-        length="12339316"
+        sparkle:edSignature="aGJyYw02lrMCYCAxFniTSHdIbg9OZv3emDWCvCs/Ysrzp9YNmg0GwddLlYjpxoawkzlzAfmZ0SUxgtTAKrlIBg=="
+        length="26686785"
         type="application/zip"/>
 
       <!-- Windows x86_64 -->
       <enclosure
-        url="https://cdn.browseros.com/server/browserclaw_server_0.0.52_windows_x64.zip"
+        url="https://cdn.browseros.com/server/browserclaw_server_0.0.102_windows_x64.zip"
         sparkle:os="windows"
         sparkle:arch="x86_64"
-        sparkle:edSignature="p1WQ8qU6njfLjlEmlu38degzXlXJ2cPpE7q7Lum0KJ3QFfYQWmfO6gA0fyEJqFmEDML+6AuYjH4hU1tZ8BlbCQ=="
-        length="12421980"
+        sparkle:edSignature="PQheW2+Ti2SyNev3HyYn7wDCkAZFbC69SPYM76FqihRdcVObwYzWt/wUvTHFTXuvnRr1fCAWt8wPo7O7mwVWAA=="
+        length="18597994"
         type="application/zip"/>
     </item>
 
